@@ -17,7 +17,7 @@ class CariIn(BaseModel):
 class FaturaIn(BaseModel):
     id: int
     fatura_no: str = Field(min_length=1, max_length=30)
-    cari_kod: str
+    cari_kod: str = Field(min_length=1, max_length=20)
     tarih: date
     ara_toplam: Decimal = Field(ge=0)
     kdv: Decimal = Field(ge=0)
@@ -33,6 +33,13 @@ class SatirIn(BaseModel):
     aciklama: str = ""
     borc: Decimal = Field(ge=0)
     alacak: Decimal = Field(ge=0)
+    @model_validator(mode="after")
+    def _one_side(self):
+        if self.borc > 0 and self.alacak > 0:
+            raise ValueError("yevmiye satırında borç ve alacak aynı anda sıfırdan büyük olamaz")
+        if self.borc == 0 and self.alacak == 0:
+            raise ValueError("yevmiye satırında borç veya alacak sıfırdan büyük olmalıdır")
+        return self
 
 class FisIn(BaseModel):
     id: int
@@ -54,7 +61,7 @@ def validate_payload(payload: dict) -> PayloadIn:
         raise ValidationFailed("SEMA_HATASI", [f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()[:20]])
     bad = []
     for f in p.fisler:
-        borc, alacak = sum(s.borc for s in f.satirlar), sum(s.alacak for s in f.satirlar)
+        borc, alacak = sum((s.borc for s in f.satirlar), Decimal(0)), sum((s.alacak for s in f.satirlar), Decimal(0))
         if borc != alacak:
             bad.append(f"Fiş {f.fis_no}: Toplam Borç {borc} ≠ Toplam Alacak {alacak}")
     if bad:
