@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from .. import config as C
 
-_NAME = re.compile(r"^[0-9a-f\-]{36}\.json\.gz$")   # path traversal engeli
+_NAME = re.compile(r"^[0-9a-f\-]{36}\.json\.gz\Z")  # path traversal + \n engeli
 
 def _check(name: str):
     if not _NAME.match(name):
@@ -42,14 +42,14 @@ class Remote:
         if self.local:
             tmp = self._lp(name + ".part"); tmp.write_bytes(data); os.chmod(tmp, 0o600); os.replace(tmp, self._lp(name)); return
         with self._sftp() as s:
-            p = f"{C.SFTP_REMOTE_DIR}/{name}"
+            p = f"{C.SFTP_REMOTE_DIR.rstrip('/')}/{name}"
             with s.open(p + ".part", "wb") as f: f.write(data)
             s.chmod(p + ".part", 0o600); s.rename(p + ".part", p)     # atomik yayın
 
     def download(self, name: str) -> bytes:
         _check(name)
         if self.local: return self._lp(name).read_bytes()
-        with self._sftp() as s, s.open(f"{C.SFTP_REMOTE_DIR}/{name}", "rb") as f:
+        with self._sftp() as s, s.open(f"{C.SFTP_REMOTE_DIR.rstrip('/')}/{name}", "rb") as f:
             return f.read()
 
     def delete(self, name: str) -> bool:
@@ -57,7 +57,7 @@ class Remote:
         try:
             if self.local: self._lp(name).unlink()
             else:
-                with self._sftp() as s: s.remove(f"{C.SFTP_REMOTE_DIR}/{name}")
+                with self._sftp() as s: s.remove(f"{C.SFTP_REMOTE_DIR.rstrip('/')}/{name}")
             return True
         except (FileNotFoundError, OSError):
             return False
@@ -77,6 +77,7 @@ class Remote:
         return gone
 
     def tamper(self, name: str) -> None:   # yalnızca dev/pentest simülasyonu
+        _check(name)
         if not self.local: raise RuntimeError("Sadece local modda")
         b = bytearray(self._lp(name).read_bytes()); b[len(b) // 2] ^= 0xFF; self._lp(name).write_bytes(bytes(b))
 
