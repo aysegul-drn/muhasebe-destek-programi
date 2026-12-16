@@ -24,8 +24,22 @@ OTP-2 zinciri.
 @transfer.py durum makinesini diyagramla.
 ```
 
+## Durum makinesi (`transfer.py`)
+```mermaid
+stateDiagram-v2
+    [*] --> REJECTED : şema / mizan hatası (422)
+    [*] --> OTP1_PENDING : prepare() + OTP-1
+    OTP1_PENDING --> OTP2_PENDING : OTP-1 OK → OTP-2 üret
+    OTP1_PENDING --> EXPIRED : OTP-1 / dosya TTL doldu (410)
+    OTP1_PENDING --> LOCKED : 3 hatalı deneme + dosya imha (423)
+    OTP2_PENDING --> COMPLETED : OTP-2 OK + hash OK + Excel + Auto-Purge
+    OTP2_PENDING --> FAILED : HASH_MISMATCH / ROLLBACK + dosya imha
+    OTP2_PENDING --> EXPIRED : OTP-2 / dosya TTL doldu (410)
+    OTP2_PENDING --> LOCKED : 3 hatalı deneme + dosya imha (423)
+```
+
 ## Kontrol listesi
-- [ ] Kabul kriteri sağlandı
-- [ ] Test geçti
-- [ ] Güvenlik kuralları ihlal edilmedi
+- [x] Kabul kriteri sağlandı
+- [x] Test geçti
+- [x] Güvenlik kuralları ihlal edilmedi
 - [ ] Fazlar panosunda işaretlendi
