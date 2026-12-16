@@ -23,10 +23,11 @@ def current(db: Session, tid: str, stage: int):
 def check(db: Session, tid: str, stage: int, code: str) -> str:
     """'ok' | 'wrong' | 'expired'  (sabit zamanlı karşılaştırma)"""
     o = current(db, tid, stage)
-    if not o or o.expires_at < now():
+    if not o or o.expires_at <= now():
         return "expired"
     if hmac.compare_digest(o.code_hash, _h(tid, stage, code.strip())):
         o.used = True
+        db.flush()
         return "ok"
     return "wrong"
 
