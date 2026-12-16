@@ -1,5 +1,5 @@
 """FAZ 4-5 - SFTP (Paramiko) + TTL + Auto-Purge. SFTP_MODE=local ile sunucusuz simülasyon."""
-import os, re, time
+import os, re, stat, time
 from contextlib import contextmanager
 from pathlib import Path
 from .. import config as C
@@ -68,12 +68,13 @@ class Remote:
         if self.local:
             C.LOCAL_REMOTE_DIR.mkdir(parents=True, exist_ok=True)
             for p in C.LOCAL_REMOTE_DIR.iterdir():
-                if p.stat().st_mtime < limit: p.unlink(missing_ok=True); gone.append(p.name)
+                if p.is_file() and p.stat().st_mtime < limit: p.unlink(missing_ok=True); gone.append(p.name)
             return gone
         with self._sftp() as s:
-            for a in s.listdir_attr(C.SFTP_REMOTE_DIR):
-                if a.st_mtime < limit:
-                    s.remove(f"{C.SFTP_REMOTE_DIR}/{a.filename}"); gone.append(a.filename)
+            rdir = C.SFTP_REMOTE_DIR.rstrip("/")
+            for a in s.listdir_attr(rdir):
+                if a.st_mtime is not None and a.st_mtime < limit and (a.st_mode is None or stat.S_ISREG(a.st_mode)):
+                    s.remove(f"{rdir}/{a.filename}"); gone.append(a.filename)
         return gone
 
     def tamper(self, name: str) -> None:   # yalnızca dev/pentest simülasyonu
