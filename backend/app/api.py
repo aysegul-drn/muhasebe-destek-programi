@@ -77,6 +77,10 @@ def audit_list(limit: int = 100, db: Session = Depends(get_db), _: str = Depends
     return {"chain": audit.verify_chain(db), "rows": [{"id": x.id, "ts": x.ts.isoformat(), "user": x.user, "ip": x.ip, "action": x.action,
             "transfer_id": x.transfer_id, "detail": x.detail, "hash": x.hash[:12]} for x in rows]}
 
+@r.get("/audit/verify")
+def audit_verify(db: Session = Depends(get_db), _: str = Depends(current_user)):
+    return audit.chain_report(db)
+
 @r.get("/notifications")
 def notifications(after: int = 0, db: Session = Depends(get_db), _: str = Depends(current_user)):
     rows = db.scalars(select(Notification).where(Notification.id > after).order_by(Notification.id).limit(50)).all()

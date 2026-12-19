@@ -25,7 +25,7 @@ Rollback + değiştirilemez Audit Log.
 ```
 
 ## Kontrol listesi
-- [ ] Kabul kriteri sağlandı
-- [ ] Test geçti
-- [ ] Güvenlik kuralları ihlal edilmedi
+- [x] Kabul kriteri sağlandı
+- [x] Test geçti
+- [x] Güvenlik kuralları ihlal edilmedi
 - [ ] Fazlar panosunda işaretlendi
