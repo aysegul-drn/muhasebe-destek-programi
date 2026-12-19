@@ -25,3 +25,15 @@ def verify_chain(db: Session) -> dict:
             return {"ok": False, "broken_at": r.id, "checked": n}
         prev, n = r.hash, n + 1
     return {"ok": True, "checked": n}
+
+def chain_report(db: Session) -> dict:
+    res = verify_chain(db)
+    first = db.scalars(select(AuditLog).order_by(AuditLog.id.asc())).first()
+    last = db.scalars(select(AuditLog).order_by(AuditLog.id.desc())).first()
+    return {
+        **res,
+        "first_id": first.id if first else None,
+        "last_id": last.id if last else None,
+        "head_hash": last.hash if last else GENESIS,
+        "verified_at": now().replace(microsecond=0).isoformat(),
+    }

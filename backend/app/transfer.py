@@ -152,6 +152,6 @@ def _execute(db: Session, t: Transfer, user: str, ip: str) -> dict:
         notifier.send(db, "✅ Aktarım tamamlandı", f"{t.record_count} kayıt Excel'e aktarıldı.", "success")
         db.commit()
     except Exception as e:                                       # Faz 12: ROLLBACK
-        raise _fail(db, tid, user, ip, "ROLLBACK", f"Excel yazma hatası, SQL kayıtları geri alındı ({type(e).__name__}: {e})")
+        raise _fail(db, tid, user, ip, "ROLLBACK", f"Excel yazma hatası, SQL kayıtları geri alındı ({type(e).__name__})")
     _purge(db.get(Transfer, tid))                                # Faz 5: Auto-Purge
     return view(db, db.get(Transfer, tid))
