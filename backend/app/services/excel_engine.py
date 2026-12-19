@@ -3,10 +3,13 @@ import os
 from decimal import Decimal
 from pathlib import Path
 import pandas as pd
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 SIM = {"fail_once": False}   # Faz 12/18 testi: yazma hatası simülasyonu
 NAVY = PatternFill("solid", fgColor="1F3A5F")
+ZEBRA = PatternFill("solid", fgColor="F4F7FB")
+_THIN = Side(style="thin", color="D9E2EC")
+CELL_BORDER = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
 MONEY = {"ara_toplam", "kdv", "toplam", "borc", "alacak"}
 
 def _f(v): return float(Decimal(v))
@@ -22,15 +25,21 @@ def write(payload: dict, meta: dict, dest_dir: Path, name: str) -> Path:
     for df in (fat, yev):
         df["tarih"] = pd.to_datetime(df["tarih"]).dt.date
         for c in MONEY & set(df.columns): df[c] = df[c].map(_f)
-    ozet = pd.DataFrame({"Alan": ["Aktarım No", "Kayıt Sayısı", "SHA-256", "Oluşturulma (UTC)"],
-                         "Değer": [meta["id"], meta["count"], meta["sha256"], meta["at"]]})
+    ozet = pd.DataFrame({"Alan": ["Kurum", "Aktarım No", "Kayıt Sayısı", "SHA-256", "Oluşturulma (UTC)"],
+                         "Değer": [meta.get("company", "Muhasebe Veri Aktarım"), meta["id"], meta["count"], meta["sha256"], meta["at"]]})
     try:
         with pd.ExcelWriter(tmp, engine="openpyxl", datetime_format="DD.MM.YYYY") as xw:
             for ad, df in (("Özet", ozet), ("Cariler", cariler), ("Faturalar", fat), ("Yevmiye", yev)):
                 df.to_excel(xw, sheet_name=ad, index=False)
                 ws = xw.sheets[ad]
+                ws.row_dimensions[1].height = 24
                 for c in ws[1]:
-                    c.fill, c.font, c.alignment = NAVY, Font(bold=True, color="FFFFFF"), Alignment(horizontal="center")
+                    c.fill, c.font, c.alignment, c.border = NAVY, Font(bold=True, color="FFFFFF"), Alignment(horizontal="center", vertical="center"), CELL_BORDER
+                for r_idx, row in enumerate(ws.iter_rows(min_row=2), start=2):
+                    for cell in row:
+                        cell.border = CELL_BORDER
+                        if r_idx % 2 == 1:
+                            cell.fill = ZEBRA
                 ws.freeze_panes = "A2"; ws.auto_filter.ref = ws.dimensions
                 for i, col in enumerate(df.columns, 1):
                     w = max([len(str(col))] + [len(str(x)) for x in df[col].head(200)]) + 3
