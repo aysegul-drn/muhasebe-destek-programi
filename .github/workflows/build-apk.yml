@@ -1,0 +1,64 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Backend API URL (örnek: http://192.168.1.20:8000 veya https://api.domain.com)"
+        required: false
+        default: "http://10.0.2.2:8000"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-apk.yml"
+      - "frontend/src/**"
+      - "frontend/capacitor.config.json"
+      - "frontend/package.json"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install frontend dependencies and build
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ github.event.inputs.api_url || 'http://10.0.2.2:8000' }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Add and sync Capacitor Android project
+        working-directory: frontend
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          chmod +x android/gradlew
+
+      - name: Build Debug APK
+        working-directory: frontend/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: muhasebe-aktarim-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
