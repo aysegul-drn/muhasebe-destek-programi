@@ -39,7 +39,35 @@ def test_faz12_rollback(client):
     assert r.json()["detail"]["code"] == "ROLLBACK"
     assert client.get("/api/stats").json()["total"] > 0           # kayıtlar geri alındı
 
+def test_faz18_unauth_and_path_traversal(client):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as anon:
+        for path in ("/api/stats", "/api/audit", "/api/transfers"):
+            assert anon.get(path).status_code == 401
+        assert anon.post("/api/transfers").status_code == 401
+    # path traversal denemesi dosya veya Excel sızdırmamalı
+    r = client.get("/api/transfers/..%2F..%2Fetc%2Fpasswd/excel")
+    assert "root:" not in r.text and "spreadsheet" not in r.headers.get("content-type", "")
+    assert r.status_code in (400, 404, 422) or "text/html" in r.headers.get("content-type", "")
+
+def test_faz18_invalid_otp_format_and_replay(client):
+    if client.get("/api/stats").json()["total"] == 0: client.post("/api/dev/new-data")
+    t = start(client).json(); tid = t["id"]
+    # SQLi / geçersiz biçim denemesi reddedilmeli
+    for bad in ("abc", "123", "' OR 1=1--"):
+        r = client.post(f"/api/transfers/{tid}/verify", json={"code": bad})
+        assert r.status_code in (400, 422)
+    # OTP-1 doğru girilir, aynı kod OTP-2 olarak tekrar kullanılamaz (replay koruması)
+    otp1 = last_otp(client)
+    assert client.post(f"/api/transfers/{tid}/verify", json={"code": otp1}).json()["status"] == "OTP2_PENDING"
+    replay = client.post(f"/api/transfers/{tid}/verify", json={"code": otp1})
+    assert replay.status_code in (400, 401, 409, 422)
+    # Kalan denemelerle doğru OTP-2 girilerek kayıt temizlenir
+    assert client.post(f"/api/transfers/{tid}/verify", json={"code": last_otp(client)}).json()["status"] == "COMPLETED"
+
 def test_faz9_bruteforce_lock(client):
+    if client.get("/api/stats").json()["total"] == 0: client.post("/api/dev/new-data")
     t = start(client).json(); tid = t["id"]
     for i in range(3):
         r = client.post(f"/api/transfers/{tid}/verify", json={"code": "000000"})
