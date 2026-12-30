@@ -22,11 +22,11 @@ Gereken: **Python 3.10+** ve **Node.js 18+**.
 
 ## Android APK
 Bir kerelik önkoşul: Android Studio + JDK 17 + `ANDROID_HOME`.
-`bash build-apk.sh 192.168.1.20` (veya `build-apk.bat`) → `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
-IP = bilgisayarın yerel ağ IP'si (emülatör: `10.0.2.2`); telefon ve PC aynı ağda olmalı.
+`bash build-apk.sh 192.168.1.20` (veya `build-apk.bat`; varsayılan `https`, yerel test için ikinci parametre `http`) → `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
+IP = bilgisayarın yerel ağ IP'si (emülatör: `10.0.2.2`); telefon ve PC aynı ağda olmalı. Yayın derlemesinde `capacitor.config.json` `cleartext: false` ve `https` ile sertleştirilmiştir.
 
 ## Test
-`cd backend && pytest -q` (OTP hatası, kilit, bozuk hash, dengesiz fiş, rollback, audit zinciri)
+`cd backend && pytest -q` (yetkisiz erişim, path traversal, OTP replay/biçim/hata, 15 dk kilit, bozuk hash, dengesiz fiş, rollback, audit zinciri)
 
 ## Antigravity ile çalışma
 Klasörü workspace olarak aç. `AGENTS.md` + `.agent/rules/*` otomatik okunur. Her gün: yeni sohbet → `@AGENTS.md @ROADMAP.md` + `docs/FAZLAR.md`'deki günün 3 promptu. `/faz-ilerle` ve `/guvenlik-testi` workflow'ları hazır.
