@@ -2,5 +2,12 @@
   "appId": "com.muhasebe.aktarim",
   "appName": "Muhasebe Aktarım",
   "webDir": "dist",
-  "server": { "androidScheme": "http", "cleartext": true }
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
 }

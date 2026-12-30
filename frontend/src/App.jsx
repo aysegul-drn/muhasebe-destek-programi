@@ -50,7 +50,7 @@ export default function App() {
           {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm transition ${tab === k ? "bg-white/20 font-semibold" : "text-white/70 hover:bg-white/10"}`}>{l}</button>)}
           <button onClick={logout} className="rounded-lg px-3 py-1.5 text-sm text-white/70 hover:bg-white/10">Çıkış</button>
         </nav>
-        <button onClick={logout} className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90 md:hidden">Çıkış</button>
+        <button onClick={logout} className="min-h-[40px] shrink-0 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white/90 active:bg-white/20 md:hidden">Çıkış</button>
       </header>
 
       <main className="grid flex-1 gap-4 lg:grid-cols-[1fr_300px]">
@@ -63,7 +63,7 @@ export default function App() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
-        {TABS.map(([k, l, i]) => <button key={k} onClick={() => setTab(k)} className={`py-2.5 text-xs ${tab === k ? "font-bold text-brand-600" : "text-slate-500"}`}><div className="text-lg leading-none">{i}</div><span className="mt-0.5 block">{l}</span></button>)}
+        {TABS.map(([k, l, i]) => <button key={k} onClick={() => setTab(k)} className={`min-h-[52px] py-2.5 text-xs active:bg-slate-100 dark:active:bg-slate-800 ${tab === k ? "font-bold text-brand-600" : "text-slate-500"}`}><div className="text-lg leading-none">{i}</div><span className="mt-0.5 block">{l}</span></button>)}
       </nav>
     </div>
   );
